@@ -101,6 +101,79 @@ export function goalMessage(total: number, goal: number): { done: boolean; text:
   return { done: false, text: `You're ${goal - total} minutes short of this week's goal.` };
 }
 
+/** Consecutive active days ending today, or yesterday when today has no log yet. */
+export function currentStreak(logs: Log[], today: string): number {
+  const activeDates = new Set(logs.filter((l) => l.date <= today).map((l) => l.date));
+  let cursor = activeDates.has(today) ? today : addDays(today, -1);
+  if (!activeDates.has(cursor)) return 0;
+  let streak = 0;
+  while (activeDates.has(cursor)) {
+    streak += 1;
+    cursor = addDays(cursor, -1);
+  }
+  return streak;
+}
+
+export type BadgeId = "first" | "streak3" | "streak7" | "goal";
+
+export interface Badge {
+  id: BadgeId;
+  name: string;
+  requirement: string;
+  unlocked: boolean;
+}
+
+export function getBadges(logs: Log[], today: string, goal: number): Badge[] {
+  const streak = currentStreak(logs, today);
+  const total = weekStats(logs, today).total;
+  return [
+    { id: "first", name: "First Step", requirement: "Log 1 activity", unlocked: logs.length >= 1 },
+    { id: "streak3", name: "3-Day Streak", requirement: "Be active 3 days in a row", unlocked: streak >= 3 },
+    { id: "streak7", name: "7-Day Warrior", requirement: "Be active 7 days in a row", unlocked: streak >= 7 },
+    { id: "goal", name: "Goal Crusher", requirement: "Reach 100% of your weekly goal", unlocked: total >= goal },
+  ];
+}
+
+export function timerMinutes(milliseconds: number): number {
+  if (!Number.isFinite(milliseconds) || milliseconds <= 0) return 1;
+  return Math.max(1, Math.round(milliseconds / 60000));
+}
+
+/** Two encouraging, educational tips using only the last 7 days of local logs. */
+export function coachTips(logs: Log[], today: string, goal: number): [string, string] {
+  const start = addDays(today, -6);
+  const week = logs.filter((l) => l.date >= start && l.date <= today);
+  const stats = weekStats(logs, today);
+  const remaining = Math.max(0, goal - stats.total);
+
+  if (week.length === 0) {
+    return [
+      "Your week is a fresh start. Try a short walk or another activity you enjoy, then log how it felt.",
+      `You have ${remaining} minutes left on this week's goal. Small sessions count, and there is no need to do them all at once.`,
+    ];
+  }
+
+  const most = stats.byActivity.reduce((best, item) => item.minutes > best.minutes ? item : best);
+  const least = stats.byActivity.reduce((best, item) => item.minutes < best.minutes ? item : best);
+  const alternative = least.activity === most.activity
+    ? stats.byActivity.find((item) => item.activity !== most.activity) ?? least
+    : least;
+  const averageEnergy = week.reduce((sum, log) => sum + log.energy, 0) / week.length;
+  const energyTip = averageEnergy < 3
+    ? "A gentler session or a little more rest between activities may suit you."
+    : averageEnergy >= 4
+      ? "You are finishing with plenty of energy—keep choosing activities that feel enjoyable."
+      : "Keep balancing active days with time to recharge.";
+  const goalTip = remaining > 0
+    ? `You are ${remaining} minutes from your weekly goal; spreading that across a few sessions can keep it manageable.`
+    : "You have reached your weekly goal—great work keeping yourself moving.";
+
+  return [
+    `${most.activity} is your most-done activity this week. For variety, try a little ${alternative.activity.toLowerCase()}, your least-done activity, if you would enjoy the change.`,
+    `Your average energy after activity is ${averageEnergy.toFixed(1)}/5. ${energyTip} ${goalTip}`,
+  ];
+}
+
 export function sampleLogs(today: string): Log[] {
   return [
     { id: "s1", date: today, activity: "Running", minutes: 30, energy: 4, note: "Morning jog around campus", sample: true },
