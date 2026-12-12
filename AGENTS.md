@@ -45,3 +45,7 @@ Common findings:
   handler.
 - Component defined inside a component: move it to module level.
 - File over 600 lines: move a component, hook or helper into its own file.
+
+## FitStreak
+- All data lives in browser localStorage under key `fitstreak:v1`, read in useEffect (no backend, by user request; avoids hydration mismatch).
+- Validation and weekly/alert math live in `src/lib/fitstreak.ts`, tested in `src/test/fitstreak.test.ts`; keep UI free of that logic.
