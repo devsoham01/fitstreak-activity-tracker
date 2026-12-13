@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { goalMessage, inactiveFor3Days, weekStats, type Log } from "@/lib/fitstreak";
+import { currentStreak, goalMessage, inactiveFor3Days, weekStats, type Log } from "@/lib/fitstreak";
+import { StreakBadges } from "./StreakBadges";
+import { ActivityCoach } from "./ActivityCoach";
 
 const COLORS = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)", "var(--primary)"];
 
@@ -9,6 +11,7 @@ export function Dashboard({ logs, today, goal, onGoal }: { logs: Log[]; today: s
   const pct = Math.min(100, Math.round((s.total / goal) * 100));
   const gm = goalMessage(s.total, goal);
   const idle = inactiveFor3Days(logs, today);
+  const streak = currentStreak(logs, today);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(String(goal));
   const [gErr, setGErr] = useState("");
@@ -62,6 +65,9 @@ export function Dashboard({ logs, today, goal, onGoal }: { logs: Log[]; today: s
         </div>
         {gErr && <p className="mt-1 text-right text-xs text-primary">{gErr}</p>}
       </section>
+
+      <StreakBadges logs={logs} today={today} goal={goal} streak={streak} />
+      <ActivityCoach logs={logs} today={today} goal={goal} />
 
       <section className="rounded-3xl border border-border bg-card p-4">
         <h3 className="mb-2 text-sm font-semibold">Minutes by activity</h3>

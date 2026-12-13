@@ -1,22 +1,36 @@
 import { useState } from "react";
-import { ACTIVITIES, validateLog, type Log, type LogErrors, type LogInput } from "@/lib/fitstreak";
+import { ACTIVITIES, validateLog, type Activity, type Log, type LogErrors, type LogInput } from "@/lib/fitstreak";
+
+export interface LogPrefill {
+  activity: Activity;
+  minutes: number;
+}
 
 interface Props {
   today: string;
   initial?: Log;
+  prefill?: LogPrefill;
   onSave: (v: Omit<Log, "id">) => void;
   onCancel?: () => void;
 }
 
 const field = "w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm outline-hidden focus:ring-2 focus:ring-ring";
 
-export function LogForm({ today, initial, onSave, onCancel }: Props) {
-  const empty: LogInput = { date: today, activity: "", minutes: "", energy: "", note: "" };
-  const [v, setV] = useState<LogInput>(
-    initial
-      ? { date: initial.date, activity: initial.activity, minutes: String(initial.minutes), energy: String(initial.energy), note: initial.note }
-      : empty,
-  );
+function formValues(today: string, initial: Log | undefined, prefill: LogPrefill | undefined): LogInput {
+  if (initial) {
+    return { date: initial.date, activity: initial.activity, minutes: String(initial.minutes), energy: String(initial.energy), note: initial.note };
+  }
+  return {
+    date: today,
+    activity: prefill?.activity ?? "",
+    minutes: prefill ? String(prefill.minutes) : "",
+    energy: "",
+    note: "",
+  };
+}
+
+export function LogForm({ today, initial, prefill, onSave, onCancel }: Props) {
+  const [v, setV] = useState<LogInput>(() => formValues(today, initial, prefill));
   const [errors, setErrors] = useState<LogErrors>({});
   const set = (k: keyof LogInput, val: string) => setV((p) => ({ ...p, [k]: val }));
 
@@ -26,7 +40,7 @@ export function LogForm({ today, initial, onSave, onCancel }: Props) {
     if (!r.ok) return setErrors(r.errors);
     setErrors({});
     onSave(r.value);
-    if (!initial) setV(empty);
+    if (!initial) setV(formValues(today, initial, prefill));
   };
   const err = (k: keyof LogInput) =>
     errors[k] ? <p role="alert" className="mt-1 text-xs font-medium text-destructive">{errors[k]}</p> : null;

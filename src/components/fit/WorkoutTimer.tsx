@@ -64,7 +64,7 @@ export function WorkoutTimer({ onSaveToLog }: Props) {
         Activity
         <select
           value={activity}
-          onChange={(event) => setActivity(event.target.value as Activity | "")}
+          onChange={(event) => setActivity(ACTIVITIES.find((item) => item === event.target.value) ?? "")}
           className="mt-1 min-h-11 w-full rounded-xl border border-input bg-background px-3 py-2.5 text-base outline-hidden focus:ring-2 focus:ring-ring sm:text-sm"
         >
           <option value="">Choose activity…</option>

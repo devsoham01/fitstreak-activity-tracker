@@ -1,9 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { sampleLogs, toISO, type Log } from "@/lib/fitstreak";
-import { LogForm } from "@/components/fit/LogForm";
+import { Activity, History as HistoryIcon, LayoutDashboard, Plus, RefreshCw, Timer as TimerIcon, Trash2 } from "lucide-react";
+import { sampleLogs, toISO, type Activity as ActivityType, type Log } from "@/lib/fitstreak";
+import { LogForm, type LogPrefill } from "@/components/fit/LogForm";
 import { Dashboard } from "@/components/fit/Dashboard";
 import { History } from "@/components/fit/History";
+import { WorkoutTimer } from "@/components/fit/WorkoutTimer";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -20,7 +22,8 @@ export const Route = createFileRoute("/")({
 });
 
 const KEY = "fitstreak:v1";
-type Tab = "dash" | "log" | "history";
+type Tab = "dash" | "timer" | "log" | "history";
+type TimerPrefill = LogPrefill & { id: number };
 
 function Index() {
   const [ready, setReady] = useState(false);
@@ -29,6 +32,7 @@ function Index() {
   const [goal, setGoal] = useState(300);
   const [tab, setTab] = useState<Tab>("dash");
   const [flash, setFlash] = useState("");
+  const [prefill, setPrefill] = useState<TimerPrefill | null>(null);
 
   useEffect(() => {
     const t = toISO(new Date());
@@ -53,20 +57,35 @@ function Index() {
   const hasSample = logs.some((l) => l.sample);
   const add = (v: Omit<Log, "id">) => {
     setLogs((p) => [...p, { ...v, id: `${Date.now()}` }]);
+    setPrefill(null);
     setFlash("Activity logged! 💪");
     setTimeout(() => setFlash(""), 2500);
+  };
+  const fillFromTimer = (activity: ActivityType, minutes: number) => {
+    setPrefill({ activity, minutes, id: Date.now() });
+    setTab("log");
+    setFlash(`${minutes} min of ${activity} added below. Rate your energy and save when ready.`);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  const toggleSamples = () => {
+    if (hasSample) setLogs((current) => current.filter((log) => !log.sample));
+    else setLogs((current) => [...current, ...sampleLogs(today)]);
   };
 
   return (
     <div className="min-h-screen bg-background">
       <div className="mx-auto flex min-h-screen max-w-xl flex-col px-4 pb-28 pt-6 md:max-w-5xl">
-        <header className="mb-5 flex items-center justify-between gap-2">
-          <h1 className="font-display text-3xl font-bold tracking-tight">Fit<span className="text-primary-strong">Streak</span></h1>
-          {hasSample && (
-            <button onClick={() => setLogs((p) => p.filter((l) => !l.sample))} className="rounded-full border border-input px-3 py-1.5 text-xs font-medium hover:bg-accent">
-              Clear Sample Data
-            </button>
-          )}
+        <header className="mb-5 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <span className="rounded-xl bg-primary p-2 text-primary-foreground">
+              <Activity className="size-5" aria-hidden="true" />
+            </span>
+            <h1 className="font-display text-3xl font-bold tracking-tight">Fit<span className="text-primary-strong">Streak</span></h1>
+          </div>
+          <button disabled={!ready} onClick={toggleSamples} className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full border border-input px-3 py-1.5 text-xs font-medium hover:bg-accent disabled:opacity-50">
+            {hasSample ? <Trash2 className="size-3.5" aria-hidden="true" /> : <RefreshCw className="size-3.5" aria-hidden="true" />}
+            {hasSample ? "Clear Sample Data" : "Load Sample Data"}
+          </button>
         </header>
 
         {!ready ? (
@@ -77,17 +96,20 @@ function Index() {
               <Dashboard logs={logs} today={today} goal={goal} onGoal={setGoal} />
             </div>
             <div className="space-y-6">
+              <div className={`${tab === "timer" ? "block" : "hidden"} md:block`}>
+                <WorkoutTimer onSaveToLog={fillFromTimer} />
+              </div>
               <section className={`${tab === "log" ? "block" : "hidden"} rounded-3xl border border-border bg-card p-5 md:block`}>
                 <h2 className="mb-4 font-display text-xl font-bold">Log activity</h2>
                 {flash && <p role="status" className="mb-3 rounded-xl bg-success/15 px-3 py-2 text-sm font-semibold text-success">{flash}</p>}
-                <LogForm today={today} onSave={add} />
+                <LogForm key={prefill?.id ?? "new"} today={today} {...(prefill ? { prefill } : {})} onSave={add} />
               </section>
               <div className={`${tab === "history" ? "block" : "hidden"} md:block`}>
                 <h2 className="mb-3 font-display text-xl font-bold">Saved history</h2>
                 <History
                   logs={logs}
                   today={today}
-                  onUpdate={(id, v) => setLogs((p) => p.map((l) => (l.id === id ? { ...v, id } : l)))}
+                  onUpdate={(id, v) => setLogs((p) => p.map((l) => (l.id === id ? { ...l, ...v, id } : l)))}
                   onDelete={(id) => setLogs((p) => p.filter((l) => l.id !== id))}
                 />
               </div>
@@ -101,10 +123,15 @@ function Index() {
       </div>
 
       <nav className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-card/95 backdrop-blur md:hidden" aria-label="Sections">
-        <div className="mx-auto grid max-w-xl grid-cols-3">
-          {([["dash", "📊", "Dashboard"], ["log", "➕", "Log"], ["history", "🗂️", "History"]] as const).map(([k, i, label]) => (
-            <button key={k} onClick={() => setTab(k)} className={`flex flex-col items-center py-3 text-xs font-semibold ${tab === k ? "text-primary-strong" : "text-muted-foreground"}`}>
-              <span className="text-lg">{i}</span>{label}
+        <div className="mx-auto grid max-w-xl grid-cols-4">
+          {([
+            ["dash", LayoutDashboard, "Dashboard"],
+            ["timer", TimerIcon, "Timer"],
+            ["log", Plus, "Log"],
+            ["history", HistoryIcon, "History"],
+          ] as const).map(([key, Icon, label]) => (
+            <button key={key} onClick={() => setTab(key)} aria-pressed={tab === key} className={`flex min-h-16 flex-col items-center justify-center gap-1 py-2 text-[11px] font-semibold transition ${tab === key ? "text-primary-strong" : "text-muted-foreground"}`}>
+              <Icon className="size-5" aria-hidden="true" />{label}
             </button>
           ))}
         </div>

@@ -25,8 +25,16 @@ export function History({ logs, today, onUpdate, onDelete }: { logs: Log[]; toda
           <option value="">All activities</option>
           {ACTIVITIES.map((a) => <option key={a}>{a}</option>)}
         </select>
-        <label className="text-xs text-muted-foreground">From<input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className={`${input} mt-0.5 w-full`} /></label>
-        <label className="text-xs text-muted-foreground">To<input type="date" value={to} onChange={(e) => setTo(e.target.value)} className={`${input} mt-0.5 w-full`} /></label>
+        <div className="col-span-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <label className="block text-xs font-semibold text-foreground">
+            From
+            <input aria-label="From date" type="date" value={from} onChange={(e) => setFrom(e.target.value)} className={`${input} mt-1 min-h-12 w-full text-base sm:min-h-10 sm:text-sm`} />
+          </label>
+          <label className="block text-xs font-semibold text-foreground">
+            To
+            <input aria-label="To date" type="date" value={to} onChange={(e) => setTo(e.target.value)} className={`${input} mt-1 min-h-12 w-full text-base sm:min-h-10 sm:text-sm`} />
+          </label>
+        </div>
       </div>
       {from && to && from > to && <p className="text-xs text-destructive">"From" date is after "To" date.</p>}
       {list.length === 0 ? (
