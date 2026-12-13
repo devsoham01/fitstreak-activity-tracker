@@ -1,7 +1,8 @@
-# FitStreak polish and bonus features
+# FitStreak Gym & Home Workout
 
-- [x] Improve mobile History date filters and make sample logs reloadable.
-- [x] Add a stopwatch with activity selection and Save to Log prefill.
-- [x] Add current streak and four unlockable badges to the Dashboard.
-- [x] Add two client-side Smart Activity Coach tips.
-- [x] Test calculations, lint, and verify the mobile flow in the browser.
+- [x] Preserve existing tracking, filters, timer, streaks, alerts, and localStorage behavior.
+- [ ] Add Gym / Strength everywhere activities are listed and charted.
+- [ ] Add Gym Mode activation animation, safe vibration, synthesized sound, and mute control.
+- [ ] Add equipment-filtered exercise guide with animated SVG visuals and form cues.
+- [ ] Add one-click exercise and full-routine logging with equipment notes.
+- [ ] Test calculations, lint, and verify the complete mobile flow in the browser.
